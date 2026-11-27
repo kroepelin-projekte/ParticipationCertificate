@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.2.1]
+### Changed
+* Printing several or all certificates: the success message shows how many certificates were created and how many users were skipped because their first or last name is missing
+* Users without first or last name are filtered only once before printing; an empty user list no longer falls back to all group members
+
 ## [3.2.0]
 ### Changed
 * Result table: "Processing of Cross-Disciplinary Homework (Passed/Total)" is colored again with the rules of the former progress bars (green/orange/red/grey, based on the configured period), now as a colored badge around the value

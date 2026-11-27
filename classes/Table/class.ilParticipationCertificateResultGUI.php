@@ -621,6 +621,7 @@ class ilParticipationCertificateResultGUI
                 $ementor = $ementoring;
             }
 
+            $requested_count = count($usr_id);
             if (!empty($usr_id)) {
                 $arr_usr_data = ilPartCertUsersData::getData($this->pl, $usr_id);
                 $usr_id = $this->excludeUserIfDataMissing($usr_id, $arr_usr_data);
@@ -637,6 +638,10 @@ class ilParticipationCertificateResultGUI
                 $ementor,
                 false
             );
+            // a single row needs no count
+            if (empty($config_entry)) {
+                $twig_parser->setPrintCount(count($usr_id), $requested_count);
+            }
 
             $twig_parser->parseData(
                 false,
@@ -686,6 +691,7 @@ class ilParticipationCertificateResultGUI
                 $this->redirectWithError(self::CMD_CONTENT, $this->lng->txt('no_permission'));
             }
 
+            $requested_count = count($usr_ids);
             $arr_usr_data = ilPartCertUsersData::getData($this->pl, $usr_ids);
             $usr_ids = $this->excludeUserIfDataMissing($usr_ids, $arr_usr_data);
 
@@ -699,6 +705,7 @@ class ilParticipationCertificateResultGUI
                 true,
                 false
             );
+            $twig_parser->setPrintCount(count($usr_ids), $requested_count);
 
             $twig_parser->parseData(
                 false,
@@ -748,6 +755,7 @@ class ilParticipationCertificateResultGUI
                 $this->redirectWithError(self::CMD_CONTENT, $this->lng->txt('no_permission'));
             }
 
+            $requested_count = count($usr_ids);
             $arr_usr_data = ilPartCertUsersData::getData($this->pl, $usr_ids);
             $usr_ids = $this->excludeUserIfDataMissing($usr_ids, $arr_usr_data);
 
@@ -761,6 +769,7 @@ class ilParticipationCertificateResultGUI
                 false,
                 false
             );
+            $twig_parser->setPrintCount(count($usr_ids), $requested_count);
 
             $twig_parser->parseData(
                 false,

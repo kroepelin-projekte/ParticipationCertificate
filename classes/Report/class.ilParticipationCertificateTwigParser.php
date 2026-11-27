@@ -19,8 +19,6 @@ class ilParticipationCertificateTwigParser
 
     protected int|array $group_ref_id;
 
-    protected array $usr_ids;
-
     protected null|int|array $usr_id;
 
     protected bool $ementor = false;
@@ -30,6 +28,9 @@ class ilParticipationCertificateTwigParser
     protected bool $edited = false;
 
     protected ?array $array;
+
+    /** @var array{0: int, 1: int}|null printed and requested users */
+    protected ?array $print_count = null;
 
     public ilTemplate|ilGlobalTemplateInterface $tpl;
 
@@ -61,21 +62,10 @@ class ilParticipationCertificateTwigParser
 
         if (is_int($group_ref_id)) {
             $this->group_ref_id = $group_ref_id;
-            $cert_access = new ilParticipationCertificateAccess($group_ref_id);
-            if (!$self_print) {
-                $this->usr_ids = $cert_access->getUserIdsOfGroup();
-            }
         }
 
-        if ($self_print) {
-            $this->usr_ids = $usr_id;
-        }
-
-        $this->usr_id = $usr_id;
-
-        if (empty($this->usr_id)) {
-            $this->usr_id = $this->usr_ids;
-        }
+        // no fallback to all group members: callers pass the filtered users to print
+        $this->usr_id = $usr_id ?? [];
 
         $this->ementor = $ementor;
         //wenn die Resultate bearbeitet wurden wird automatisch der footer auf true gesetzt
@@ -95,25 +85,28 @@ class ilParticipationCertificateTwigParser
     }
 
     /**
-     * @param array $user_ids
-     * @return array
+     * Adds "x of y printed" to the success message of a bulk print.
+     * The caller has already removed users without first or last name.
      */
-    private function excludeUsersFromPrintIfMissingUserData(array $user_ids): array
+    public function setPrintCount(int $printed, int $requested): void
     {
-        $arr_usr_data = ilPartCertUsersData::getData($this->pl, $user_ids);
+        $this->print_count = [$printed, $requested];
+    }
 
-        foreach ($user_ids as $key => $usrId) {
-            $user_data = new ilPartCertUserData();
-
-            // no row at all (e.g. udf_* config missing) counts as missing data, too
-            if (!isset($arr_usr_data[$usrId]) || !$user_data->checkIfUserDataFilled(
-                $arr_usr_data[$usrId]->getPartCertFirstname(),
-                $arr_usr_data[$usrId]->getPartCertLastname()
-            )) {
-                unset($user_ids[$key]);
-            }
+    private function getPrintDoneMessage(): string
+    {
+        $message = $this->pl->txt('print_done');
+        if ($this->print_count === null) {
+            return $message;
         }
-        return array_values($user_ids);
+
+        [$printed, $requested] = $this->print_count;
+        $skipped = $requested - $printed;
+        $count = $skipped > 0
+            ? sprintf($this->pl->txt('print_count_skipped'), $printed, $requested, $skipped)
+            : sprintf($this->pl->txt('print_count'), $printed, $requested);
+
+        return $message . '. ' . $count;
     }
 
     private function getFinalTestEvaluationData(int $course_obj_id): ilTestEvaluationData
@@ -261,11 +254,9 @@ class ilParticipationCertificateTwigParser
         ?string $lastname,
         bool $fill_missing_names
     ): void {
-        $this->tpl->setOnScreenMessage('success', $this->pl->txt('print_done'), true);
+        $this->tpl->setOnScreenMessage('success', $this->getPrintDoneMessage(), true);
 
-        $usr_ids_to_print = $self_print
-            ? $this->usr_id
-            : $this->excludeUsersFromPrintIfMissingUserData($this->usr_id);
+        $usr_ids_to_print = $this->usr_id;
 
         $user_data = ilPartCertUsersData::getData($this->pl, $usr_ids_to_print);
         if ($fill_missing_names) {
