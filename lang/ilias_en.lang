@@ -112,6 +112,8 @@ add_ementoring#:#Pring including Ementoring
 add_ementoring_additional#:#If Ementoring is not to be printed, uncheck here
 mod_section#:#Modify Results for %s
 print_done#:#The Certificate was printed in a new Tab/Window
+print_count#:#Included: %d of %d participants.
+print_count_skipped#:#Included: %d of %d participants, %d skipped because the first or last name is missing.
 failure_timeframe_save#:#The start date must be before the end date
 failure_save_config#:#An error occurred while saving the configuration or uploading the file.
 individual_assessments#:#Video Conferences

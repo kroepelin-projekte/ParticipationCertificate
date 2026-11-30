@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [3.2.1]
+### Changed
+* Printing several or all certificates: the success message shows how many certificates were created and how many users were skipped because their first or last name is missing
+* Users without first or last name are filtered only once before printing; an empty user list no longer falls back to all group members
 ### Fixed
 * Wrong language keys for "Results for", the eMentoring print buttons and "No users selected"
 * Hard-coded texts replaced by language variables: hidden column title, Excel sheet name, file removal messages, title of new templates, placeholder descriptions in the certificate text forms
@@ -8,9 +11,6 @@
 * Certificate configuration forms: fields are labelled with readable texts instead of the raw config keys (unknown keys still show the key)
 * Language texts: label of the issuer signature field (was the key itself), German "Schlüsselwort" and "Keine Benutzer ausgewählt"
 * Certificate PDF: "Yes"/"No" and the result sentences come from the language files; the PDF texts (incl. labels and salutation) are always German, independent of the user language
-
-### Notes
-* After updating, refresh the plugin languages (Administration → Plugins → Refresh Languages), since the version is unchanged
 
 ## [3.2.0]
 ### Changed
