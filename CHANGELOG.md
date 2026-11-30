@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.4.0]
+### Changed
+* Combined release: contains AN17 (3.2.0, 3.2.1) and AN18 (3.3.0)
+
+## [3.3.0]
+### Fixed
+* TrackingTool counts a course as completed when its required percentage is reached (previously fixed 60 %)
+
 ## [3.2.1]
 ### Changed
 * Printing several or all certificates: the success message shows how many certificates were created and how many users were skipped because their first or last name is missing
