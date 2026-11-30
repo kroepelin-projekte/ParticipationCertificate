@@ -374,7 +374,10 @@ class ilParticipationCertificateResultTableGUI
             [ilLearnObjectSuggResult::CALC_TYPE_BY_COMPLETED_OBJECTIVE, ilLearnObjectSuggResult::CALC_TYPE_HIGHEST_VALUE],
             true
         ) ? '0/0' : '0%';
-        $sessions = ParticipationCertificateHelper::getSessions(ParticipationCertificateHelper::getGroupRefId((int) $this->ref_id));
+        // without a group, sessions are taken from the course
+        $sessions = ParticipationCertificateHelper::getSessions(
+            ParticipationCertificateHelper::getGroupRefId((int) $this->ref_id) ?? (int) $this->ref_id
+        );
         $count_sessions = count($sessions);
         $attended_sessions = ParticipationCertificateHelper::countAttendedSessions($sessions, $page_usr_ids);
 

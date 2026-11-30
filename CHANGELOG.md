@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.4.1]
+### Fixed
+* Results tab no longer fails with a TypeError if no group lies next to the course; sessions are then taken from the course
+
 ## [3.4.0]
 ### Changed
 * Combined release: contains AN17 (3.2.0, 3.2.1) and AN18 (3.3.0)
