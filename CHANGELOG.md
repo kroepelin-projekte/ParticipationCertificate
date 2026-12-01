@@ -7,6 +7,7 @@
 * The session group is recognised by a LOM keyword instead of being the first group next to the course: groups next to the object with the tab whose keywords contain `Teilnahmebescheinigung-Sitzungen` (case-insensitive); several such groups all count
 * The keyword can be changed in the plugin configuration; an empty keyword means there is no session group
 * Result table and certificate read IASS and sessions from the same objects: the object with the tab and all session groups; without a session group only the object itself counts
+* The results tab warns if more than one group carries the keyword (e.g. a copied group) and names these groups; all of them are still counted
 ### Removed
 * Fallback to the first group next to the parent object
 ### Fixed

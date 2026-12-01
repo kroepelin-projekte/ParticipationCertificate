@@ -175,3 +175,4 @@ cfg_self_print_start#:#Self Print: Start
 cfg_self_print_end#:#Self Print: End
 session_group_keyword#:#Keyword of the session group
 session_group_keyword_info#:#Groups directly next to the course or group with the tab (e.g. in the same category) that carry exactly this one keyword (no comma-separated list) are session groups: their sessions and individual assessments count in the table and the certificate. Enter the keyword in the group in the tab "Metadata" under "Keywords". Case does not matter. Leave empty if there is no session group.
+session_groups_multiple#:#Several session groups with the keyword "%s" were found: %s. Their sessions are counted together. Please remove the keyword from groups that no longer apply.

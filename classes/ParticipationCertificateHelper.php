@@ -6,6 +6,9 @@ class ParticipationCertificateHelper
 
     public const string SESSION_GROUP_KEYWORD_DEFAULT = 'Teilnahmebescheinigung-Sitzungen';
 
+    /** @var array<int, int[]> ref_id => session group ref_ids, per request */
+    private static array $session_group_ref_ids = [];
+
     /**
      * An empty keyword means there is no session group.
      */
@@ -26,6 +29,14 @@ class ParticipationCertificateHelper
      * @return int[]
      */
     public static function getSessionGroupRefIds(int $ref_id): array
+    {
+        return self::$session_group_ref_ids[$ref_id] ??= self::findSessionGroupRefIds($ref_id);
+    }
+
+    /**
+     * @return int[]
+     */
+    private static function findSessionGroupRefIds(int $ref_id): array
     {
         global $DIC;
 

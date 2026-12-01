@@ -175,3 +175,4 @@ cfg_self_print_start#:#Selbstausdruck: Beginn
 cfg_self_print_end#:#Selbstausdruck: Ende
 session_group_keyword#:#Schlagwort der Sitzungsgruppe
 session_group_keyword_info#:#Gruppen direkt neben dem Kurs bzw. der Gruppe mit dem Reiter (z. B. in derselben Kategorie), die genau dieses eine Schlagwort tragen (keine Komma-Liste), gelten als Sitzungsgruppe: Ihre Sitzungen und individuellen Bewertungen zählen in Tabelle und Bescheinigung mit. Das Schlagwort wird in der Gruppe im Reiter „Metadaten“ unter „Schlagwörter“ eingetragen. Groß-/Kleinschreibung spielt keine Rolle. Leer lassen, wenn es keine Sitzungsgruppe gibt.
+session_groups_multiple#:#Es wurden mehrere Sitzungsgruppen mit dem Schlagwort „%s“ gefunden: %s. Ihre Sitzungen werden zusammengezählt. Bitte das Schlagwort an Gruppen entfernen, die nicht mehr gelten.

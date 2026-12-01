@@ -224,6 +224,9 @@ class ilParticipationCertificateResultGUI
         }
 
         $table_html = $this->initTable();
+        if ($this->cert_access->hasCurrentUserPrintAccess()) {
+            $table_html = $this->renderSessionGroupWarning() . $table_html;
+        }
         $this->tpl->setContent($table_html);
 
         if (method_exists($this->tpl, 'printToStdout')) {
@@ -232,6 +235,34 @@ class ilParticipationCertificateResultGUI
         } else {
             $this->tpl->show();
         }
+    }
+
+    /**
+     * Several groups carrying the keyword are counted together, usually a copied group still has it.
+     */
+    private function renderSessionGroupWarning(): string
+    {
+        global $DIC;
+
+        $group_ref_ids = ParticipationCertificateHelper::getSessionGroupRefIds($this->course_ref_id);
+        if (count($group_ref_ids) < 2) {
+            return '';
+        }
+
+        $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $titles = array_map(
+            static fn(int $ref_id): string => $escape(ilObject::_lookupTitle(ilObject::_lookupObjectId($ref_id))),
+            $group_ref_ids
+        );
+
+        // MessageBox does not escape its text
+        return $DIC->ui()->renderer()->render(
+            $DIC->ui()->factory()->messageBox()->info(sprintf(
+                $this->pl->txt('session_groups_multiple'),
+                $escape(ParticipationCertificateHelper::getSessionGroupKeyword()),
+                implode(', ', $titles)
+            ))
+        );
     }
 
     /**
