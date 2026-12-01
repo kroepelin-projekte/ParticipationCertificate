@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.5.0]
+### Upgrade
+* Before updating, add the keyword `Teilnahmebescheinigung-Sitzungen` to the session groups in their tab "Metadata" (Keywords); otherwise their sessions and IASS are no longer counted
+### Changed
+* The session group is recognised by a LOM keyword instead of being the first group next to the course: groups next to the object with the tab whose keywords contain `Teilnahmebescheinigung-Sitzungen` (case-insensitive); several such groups all count
+* The keyword can be changed in the plugin configuration; an empty keyword means there is no session group
+* Result table and certificate read IASS and sessions from the same objects: the object with the tab and all session groups; without a session group only the object itself counts
+### Removed
+* Fallback to the first group next to the parent object
+### Fixed
+* An IASS linked into several counted containers is counted once per user
+
 ## [3.4.1]
 ### Fixed
 * Results tab no longer fails with a TypeError if no group lies next to the course; sessions are then taken from the course

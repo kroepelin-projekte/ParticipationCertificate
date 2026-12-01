@@ -38,7 +38,7 @@ class ilParticipationCertificateConfigGUI extends ilPluginConfigGUI implements i
 
     private const string CMD_SAVE_ORDER = 'saveOrder';
 
-    private const string CMD_CREATE_TEMPLATE =  'createTemplateFromLocalConfig';
+    private const string CMD_CREATE_TEMPLATE = 'createTemplateFromLocalConfig';
 
     private const string RETURN_BACK = 'returnBack';
 
@@ -751,6 +751,9 @@ class ilParticipationCertificateConfigGUI extends ilPluginConfigGUI implements i
 
                     break;
 
+                case ParticipationCertificateHelper::SESSION_GROUP_KEYWORD_CONFIG_KEY:
+                    break;
+
                 case 'logo':
                     $file = new ilParticipationCertificateFiles();
                     $src = $file->getFileSrcByStorageType(
@@ -800,6 +803,17 @@ class ilParticipationCertificateConfigGUI extends ilPluginConfigGUI implements i
 
                     break;
             }
+        }
+
+        if ($set_type === ilParticipationCertificateConfig::CONFIG_SET_TYPE_GLOBAL) {
+            // own row only once saved, until then the default applies
+            $inputFields[ParticipationCertificateHelper::SESSION_GROUP_KEYWORD_CONFIG_KEY] = $ui->input()->field()->text(
+                $this->pl->txt('session_group_keyword'),
+                $this->pl->txt('session_group_keyword_info')
+            )->withValue(ParticipationCertificateHelper::getSessionGroupKeyword())
+             ->withAdditionalTransformation($DIC->refinery()->custom()->transformation(
+                 static fn($value): string => trim((string) $value)
+             ));
         }
 
         $section = $ui->input()->field()->section(
@@ -973,6 +987,15 @@ class ilParticipationCertificateConfigGUI extends ilPluginConfigGUI implements i
                             }
                             break;
 
+                        case ParticipationCertificateHelper::SESSION_GROUP_KEYWORD_CONFIG_KEY:
+                            ilParticipationCertificateConfig::setConfig(
+                                $key,
+                                (string) $input,
+                                0,
+                                ilParticipationCertificateConfig::CONFIG_SET_TYPE_GLOBAL
+                            );
+                            continue 2;
+
                         case 'color':
                         case 'unsugg_color':
                             $hexValue = $this->rgbToHex(
@@ -1049,7 +1072,8 @@ class ilParticipationCertificateConfigGUI extends ilPluginConfigGUI implements i
         $toolbarButton = $ui->button()->standard(
             $this->pl->txt('add_config'),
             $this->ctrl->getLinkTargetByClass(
-                ilParticipationCertificateConfigGUI::class, ilParticipationCertificateConfigGUI::CMD_ADD_CONFIG
+                ilParticipationCertificateConfigGUI::class,
+                ilParticipationCertificateConfigGUI::CMD_ADD_CONFIG
             )
         );
         $this->ilToolbar->addComponent($toolbarButton);

@@ -365,7 +365,8 @@ class ilParticipationCertificateResultTableGUI
         $arr_initial_test_states = ilCrsInitialTestStates::getData($page_usr_ids, $this->cert_access->getCourseRefId());
         $arr_learn_reached_percentages = ilLearnObjectSuggResults::getData($course_obj_id, $page_usr_ids);
         $arr_final_tests = ilLearnObjectFinalTestStates::getDataByCourseObjId($course_obj_id, $page_usr_ids);
-        $arr_new_iass_states = ilIassStatesMulti::getData($page_usr_ids, $this->ref_id);
+        $source_ref_ids = ParticipationCertificateHelper::getSourceRefIds($this->ref_id);
+        $arr_new_iass_states = ilIassStatesMulti::getData($page_usr_ids, $source_ref_ids);
         $arr_excercise_states = ilExcerciseStates::getData($page_usr_ids, $this->ref_id);
         $calculation_type = ilParticipationCertificateConfig::getConfig('calculation_type_processing_state_suggested_objectives', $this->ref_id);
         // Same format as ilLearnObjectSuggResult::getAveragePercentage() for these calculation types
@@ -374,10 +375,7 @@ class ilParticipationCertificateResultTableGUI
             [ilLearnObjectSuggResult::CALC_TYPE_BY_COMPLETED_OBJECTIVE, ilLearnObjectSuggResult::CALC_TYPE_HIGHEST_VALUE],
             true
         ) ? '0/0' : '0%';
-        // without a group, sessions are taken from the course
-        $sessions = ParticipationCertificateHelper::getSessions(
-            ParticipationCertificateHelper::getGroupRefId((int) $this->ref_id) ?? (int) $this->ref_id
-        );
+        $sessions = ParticipationCertificateHelper::getSessions($source_ref_ids);
         $count_sessions = count($sessions);
         $attended_sessions = ParticipationCertificateHelper::countAttendedSessions($sessions, $page_usr_ids);
 

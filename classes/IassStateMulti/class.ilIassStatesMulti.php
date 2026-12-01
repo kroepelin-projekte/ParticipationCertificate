@@ -20,10 +20,16 @@ class ilIassStatesMulti
             $items = array_merge($items, $DIC->repositoryTree()->getChildIds((int) $container_ref_id));
         }
 
+        $seen = [];
         while ($row = $ilDB->fetchAssoc($result)) {
             if (!in_array($row['iass_ref_id'], $items)) {
                 continue;
             }
+            // a linked IASS has one ref per container but counts once per user
+            if (isset($seen[$row['iass_usr_id']][$row['iass_obj_id']])) {
+                continue;
+            }
+            $seen[$row['iass_usr_id']][$row['iass_obj_id']] = true;
 
             $iass_state = new ilIassStateMulti();
             $iass_state->setUsrId($row['iass_usr_id']);

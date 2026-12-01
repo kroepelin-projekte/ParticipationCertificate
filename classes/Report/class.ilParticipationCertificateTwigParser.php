@@ -145,6 +145,7 @@ class ilParticipationCertificateTwigParser
     }
 
     /**
+     * @param int|null $course_ref_id unused, the course is the ref_id passed to the constructor
      * @throws CrossReferenceException
      * @throws LoaderError
      * @throws MpdfException
@@ -174,7 +175,6 @@ class ilParticipationCertificateTwigParser
         $this->renderCertificates(
             [[
                 'ref_id' => $ref_id,
-                'group_ref_id' => ParticipationCertificateHelper::getGroupRefId($course_ref_id ?? $ref_id),
                 'suggested_courses' => (bool) $suggested_courses,
                 'additional_offer' => (bool) $additional_offer,
                 'final_test' => (bool) $final_test,
@@ -190,7 +190,7 @@ class ilParticipationCertificateTwigParser
     }
 
     /**
-     * @param array $courses_to_print each with ref_id, group_id and the options suggested_courses, additional_offer, final_test
+     * @param array $courses_to_print each with ref_id and the options suggested_courses, additional_offer, final_test; group_id is ignored
      * @param int   $user_id          unused, the printed user is the one passed to the constructor
      * @throws CrossReferenceException
      * @throws LoaderError
@@ -215,7 +215,6 @@ class ilParticipationCertificateTwigParser
         foreach ($courses_to_print as $course_obj) {
             $courses[] = [
                 'ref_id' => (int) $course_obj['ref_id'],
-                'group_ref_id' => isset($course_obj['group_id']) ? (int) $course_obj['group_id'] : null,
                 'suggested_courses' => !empty($course_obj['suggested_courses']),
                 'additional_offer' => !empty($course_obj['additional_offer']),
                 'final_test' => !empty($course_obj['final_test']),
@@ -237,7 +236,7 @@ class ilParticipationCertificateTwigParser
     /**
      * Data is loaded once per course, not per user.
      *
-     * @param array<int, array{ref_id: int, group_ref_id: ?int, suggested_courses: bool, additional_offer: bool, final_test: bool}> $courses
+     * @param array<int, array{ref_id: int, suggested_courses: bool, additional_offer: bool, final_test: bool}> $courses
      * @throws CrossReferenceException
      * @throws LoaderError
      * @throws MpdfException
@@ -270,8 +269,6 @@ class ilParticipationCertificateTwigParser
         $rendered_certificates = [];
         foreach ($courses as $course) {
             $ref_id = $course['ref_id'];
-            // without a group, sessions are taken from the course
-            $group_ref_id = (int) ($course['group_ref_id'] ?? $ref_id);
             $course_obj_id = ilObject::_lookupObjectId($ref_id);
 
             $config_texts = $this->getConfigTexts(
@@ -295,12 +292,9 @@ class ilParticipationCertificateTwigParser
                 ilParticipationCertificateConfig::ISSUER_SIGNATURE_FILE_NAME
             );
 
-            // IASS may lie in the group and directly in the course
-            $new_iass_states = ilIassStatesMulti::getData(
-                $usr_ids_to_print,
-                array_values(array_unique(array_filter([(int) $course['group_ref_id'], $ref_id])))
-            );
-            $sessions = ParticipationCertificateHelper::getSessions($group_ref_id);
+            $source_ref_ids = ParticipationCertificateHelper::getSourceRefIds($ref_id);
+            $new_iass_states = ilIassStatesMulti::getData($usr_ids_to_print, $source_ref_ids);
+            $sessions = ParticipationCertificateHelper::getSessions($source_ref_ids);
             $attended_sessions = ParticipationCertificateHelper::countAttendedSessions($sessions, $usr_ids_to_print);
             $lo_master_course = ilLearningObjectivesMasterCrs::getData($course_obj_id, $usr_ids_to_print);
             $initial_test_states = ilCrsInitialTestStates::getData(
