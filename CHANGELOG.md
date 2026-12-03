@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.6.2]
+### Changed
+* `vendor/` is no longer part of the repository; the dependencies (mPDF incl. FPDI, Twig, psr/log) are installed with Composer from `composer.lock`
+### Upgrade
+* Run `composer install --no-dev` in the plugin directory before updating the plugin; without this step the PDF print and the configuration abort with an error
+
 ## [3.6.1]
 ### Fixed
 * Certificate: the row for not suggested learning modules is no longer printed if their total is 0 (self print and bulk print)

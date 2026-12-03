@@ -10,10 +10,20 @@ Start at your ILIAS root directory
 mkdir -p public/Customizing/global/plugins/Services/UIComponent/UserInterfaceHook
 cd public/Customizing/global/plugins/Services/UIComponent/UserInterfaceHook
 git clone https://git.studer-raimann.ch/ILIAS-Kunde-DHBW-Karlsruhe/ParticipationCertificate.git 
+cd ParticipationCertificate
+composer install --no-dev
 ```
+The dependencies (mPDF, Twig, psr/log) are not part of the repository and must be installed with Composer before the plugin is installed.
+
 As an ILIAS administrator, go to "Administration -> Plugins" and install/activate the plugin.
 
 ## Update
+Before updating the plugin in "Administration -> Plugins", install the dependencies from `composer.lock` in the plugin directory:
+```
+cd public/Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate
+composer install --no-dev
+```
+
 After updating version 1.2.0, a function is executed that scans all files and directories within the certifications path. It then inserts relevant data into the dhbw_part_cert_files table.
 
 This table is used to track whether a logo and signature already exist for a certificate. If they do, the existing file is retrieved using:
