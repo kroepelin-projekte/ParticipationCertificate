@@ -593,6 +593,10 @@ class ilParticipationCertificateResultGUI
                 case 'suggestions_regenerate':
                     $this->suggestionsRegenerate();
                     break;
+
+                case ilParticipationCertificateResultTableGUI::ACTION_SUGGESTIONS_SEND:
+                    $this->suggestionsSend();
+                    break;
             }
         }
     }
@@ -813,34 +817,11 @@ class ilParticipationCertificateResultGUI
 
     private function suggestionsRegenerate(): void
     {
-        global $DIC;
-
-        $config_entries = ilParticipationCertificateHelper::fetchUrlParameter('config_entry', 'string[]');
-
-        if (empty($config_entries) || empty($config_entries[0])) {
-            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('no_records_selected'));
-        }
-
-        $url_parameters = $this->excludeURLParameters($config_entries[0]);
-
-        $member_ids = $this->restrictToCourseMembers([(int) $url_parameters[0]]);
-        if ($member_ids === []) {
-            $this->redirectWithError(self::CMD_CONTENT, $this->lng->txt('no_permission'));
-        }
-        $user_id = $member_ids[0];
+        $user_id = $this->getSelectedCourseMember();
 
         $obj_id = ilObject::_lookupObjectId($this->course_ref_id);
-        $settings = ilLOSettings::getInstanceByObjId($obj_id);
-        $initial_test_ref_id = $settings->getInitialTest();
+        $test = $this->getInitialTest();
 
-        if (empty($initial_test_ref_id)) {
-            $this->tpl->setOnScreenMessage('failure', $this->pl->txt('initial_test_missing') . ':' . $this->course_ref_id, true);
-            $this->ctrl->redirect($this, self::CMD_CONTENT);
-        }
-
-        $test = new ilObjTest($initial_test_ref_id, true);
-
-        $test_ref_ids = ilObject::_getAllReferences($test->getId());
         $learning_objective_suggestion = new LearningObjectiveSuggestion();
         $active_participants = [];
         if ($test->participantDataExist()) {
@@ -855,43 +836,116 @@ class ilParticipationCertificateResultGUI
 
         if (!empty($active_participants) && in_array($user_id, $active_participants)) {
             if ($learning_suggestion_exists) {
-                $this->tpl->setOnScreenMessage('failure', $this->pl->txt('learning_suggestions_exist'), true);
-                $this->ctrl->redirect($this, self::CMD_CONTENT);
+                $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_exist'));
             }
         } else {
-            $this->tpl->setOnScreenMessage('failure', $this->pl->txt('no_active_participant'), true);
-            $this->ctrl->redirect($this, self::CMD_CONTENT);
-        }
-
-        $parent_found = false;
-        $parent = 0;
-        foreach ($test_ref_ids as $test_ref_id) {
-            $parent = $DIC->repositoryTree()->getParentId($test_ref_id);
-
-            if ($parent === $this->course_ref_id) {
-                $parent_found = true;
-                break;
-            }
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('no_active_participant'));
         }
 
         $screen_message_type = 'failure';
         $screen_message = $this->pl->txt('learning_suggestions_not_generated');
-        if ($parent_found && ilObject::_lookupType($parent, true) === 'crs') {
-            $course = new LearningObjectiveCourse(new ilObjCourse($parent, true));
-
-            if (!$course->getIsCalculationInactive()) {
-                $user = new User(new ilObjUser($user_id));
-                $learning_objective_suggestion_plugin = ilLearningObjectiveSuggestionsPlugin::getInstance();
-                if ($learning_objective_suggestion_plugin->startCalculation($course, $user)) {
-                    $screen_message_type = 'success';
-                    $screen_message = $this->pl->txt('learning_suggestions_generated');
-                    $learning_objective_suggestion_plugin->sendSuggestions($course, $user);
-                }
+        $course = $this->getCourseOfInitialTest($test);
+        if ($course !== null && !$course->getIsCalculationInactive()) {
+            $user = new User(new ilObjUser($user_id));
+            $learning_objective_suggestion_plugin = ilLearningObjectiveSuggestionsPlugin::getInstance();
+            if ($learning_objective_suggestion_plugin->startCalculation($course, $user)) {
+                $screen_message_type = 'success';
+                $screen_message = $this->pl->txt('learning_suggestions_generated');
+                $learning_objective_suggestion_plugin->sendSuggestions($course, $user);
             }
         }
 
         $this->tpl->setOnScreenMessage($screen_message_type, $screen_message, true);
         $this->ctrl->redirect($this, self::CMD_CONTENT);
+    }
+
+    /**
+     * Sends existing suggestions whose mail did not go out (e.g. no sender configured at generation time).
+     */
+    private function suggestionsSend(): void
+    {
+        $user_id = $this->getSelectedCourseMember();
+        $obj_id = ilObject::_lookupObjectId($this->course_ref_id);
+
+        $course = ilParticipationCertificateResultTableGUI::getSuggestionCourse($this->course_ref_id);
+        if ($course === null) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_no_course'));
+        }
+        if ($course->getIsCalculationInactive()) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_calculation_inactive'));
+        }
+        if (!ilParticipationCertificateResultTableGUI::hasActiveSuggestions($user_id, $obj_id)) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_missing'));
+        }
+        if (ilParticipationCertificateResultTableGUI::isSuggestionNotificationSent($user_id, $obj_id)) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_already_sent'));
+        }
+
+        ilLearningObjectiveSuggestionsPlugin::getInstance()->sendSuggestions($course, new User(new ilObjUser($user_id)));
+
+        // sendSuggestions() reports nothing and gives up silently, so only sent_at tells whether the mail went out
+        if (!ilParticipationCertificateResultTableGUI::isSuggestionNotificationSent($user_id, $obj_id)) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_not_sent'));
+        }
+
+        $this->tpl->setOnScreenMessage('success', $this->pl->txt('learning_suggestions_sent'), true);
+        $this->ctrl->redirect($this, self::CMD_CONTENT);
+    }
+
+    /**
+     * User of the selected row; redirects if none is selected or the user is no member of this course/group.
+     */
+    private function getSelectedCourseMember(): int
+    {
+        $config_entries = ilParticipationCertificateHelper::fetchUrlParameter('config_entry', 'string[]');
+
+        if (empty($config_entries) || empty($config_entries[0])) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('no_records_selected'));
+        }
+
+        $url_parameters = $this->excludeURLParameters($config_entries[0]);
+
+        $member_ids = $this->restrictToCourseMembers([(int) $url_parameters[0]]);
+        if ($member_ids === []) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->lng->txt('no_permission'));
+        }
+
+        return (int) $member_ids[0];
+    }
+
+    /**
+     * Initial test of the course; redirects if none is configured.
+     */
+    private function getInitialTest(): ilObjTest
+    {
+        $settings = ilLOSettings::getInstanceByObjId(ilObject::_lookupObjectId($this->course_ref_id));
+        $initial_test_ref_id = $settings->getInitialTest();
+
+        if (empty($initial_test_ref_id)) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('initial_test_missing') . ':' . $this->course_ref_id);
+        }
+
+        return new ilObjTest($initial_test_ref_id, true);
+    }
+
+    /**
+     * This course, if a reference of the initial test lies directly in it; null otherwise (e.g. in a group).
+     */
+    private function getCourseOfInitialTest(ilObjTest $test): ?LearningObjectiveCourse
+    {
+        global $DIC;
+
+        foreach (ilObject::_getAllReferences($test->getId()) as $test_ref_id) {
+            $parent = $DIC->repositoryTree()->getParentId($test_ref_id);
+
+            if ($parent === $this->course_ref_id) {
+                return ilObject::_lookupType($parent, true) === 'crs'
+                    ? new LearningObjectiveCourse(new ilObjCourse($parent, true))
+                    : null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -961,10 +1015,12 @@ class ilParticipationCertificateResultGUI
         $this->ctrl->redirectByClass(ilDashboardGUI::class);
     }
 
-    private function redirectWithError(string $cmd, string $msg): void
+    private function redirectWithError(string $cmd, string $msg): never
     {
         $this->tpl->setOnScreenMessage('failure', $msg, true);
         $this->ctrl->redirect($this, $cmd);
+        // ilCtrl::redirect() already exits; satisfies the never return type statically
+        exit;
     }
 
     /**

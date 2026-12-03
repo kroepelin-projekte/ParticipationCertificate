@@ -11,7 +11,9 @@ use ILIAS\UI\URLBuilderToken;
 use ILIAS\UI\Component\Input\Container\Filter\Standard;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
+use SRAG\ILIAS\Plugins\LearningObjectiveSuggestions\LearningObjective\LearningObjectiveCourse;
 use SRAG\ILIAS\Plugins\LearningObjectiveSuggestions\Notification\Notification;
+use SRAG\ILIAS\Plugins\LearningObjectiveSuggestions\Suggestion\LearningObjectiveSuggestion;
 
 /**
  * Class ilParticipationCertificateResultTableGUI
@@ -32,6 +34,11 @@ class ilParticipationCertificateResultTableGUI
     public const string PROGRESS_PERCENTAGES = 'progress_percentages';
 
     private const string PROGRESS_CSS_CLASS = 'dhbw-pc-progress';
+
+    public const string ACTION_SUGGESTIONS_SEND = 'suggestions_send';
+
+    /** Record key: suggestions exist, but no mail was sent yet; not a column, so not exported */
+    public const string CAN_SEND_SUGGESTIONS = 'can_send_suggestions';
 
     public const string GREEN_PROGRESS = 'dhbw-pc-progress--green';
 
@@ -263,7 +270,11 @@ class ilParticipationCertificateResultTableGUI
                 }
 
                 foreach ($data as $key => $record) {
-                    yield $row_builder->buildDataRow($record['usr_id'] . '_' . $ementoring_is_active, ($this->progress_decorator)($record));
+                    yield $row_builder->buildDataRow($record['usr_id'] . '_' . $ementoring_is_active, ($this->progress_decorator)($record))
+                                      ->withDisabledAction(
+                                          ilParticipationCertificateResultTableGUI::ACTION_SUGGESTIONS_SEND,
+                                          !($record[ilParticipationCertificateResultTableGUI::CAN_SEND_SUGGESTIONS] ?? false)
+                                      );
                 }
             }
 
@@ -361,6 +372,8 @@ class ilParticipationCertificateResultTableGUI
 
         $page_usr_ids = array_map('intval', array_keys($arr_usr_data));
         $course_obj_id = ilObject::_lookupObjectId((int) $this->ref_id);
+        $suggestion_course = self::getSuggestionCourse((int) $this->ref_id);
+        $suggestions_sendable = $suggestion_course !== null && !$suggestion_course->getIsCalculationInactive();
 
         $arr_initial_test_states = ilCrsInitialTestStates::getData($page_usr_ids, $this->cert_access->getCourseRefId());
         $arr_learn_reached_percentages = ilLearnObjectSuggResults::getData($course_obj_id, $page_usr_ids);
@@ -483,13 +496,8 @@ class ilParticipationCertificateResultTableGUI
                 $row['eMentoring_percentage'] = '0/0';
             }
 
-            /** @var Notification $notification */
-            $notification = $this->getNotification($usr_id, $course_obj_id);
-
-            $notification_sent = $this->pl->txt('no');
-            if ($notification != '' && !empty($notification->getSentAt())) {
-                $notification_sent = $this->pl->txt('yes');
-            }
+            $is_notification_sent = self::isSuggestionNotificationSent((int) $usr_id, $course_obj_id);
+            $notification_sent = $is_notification_sent ? $this->pl->txt('yes') : $this->pl->txt('no');
 
             /** @var getLearnSugg[] $suggestions */
             $suggestions = getLearnSuggs::getData($usr_id, $course_obj_id);
@@ -513,6 +521,10 @@ class ilParticipationCertificateResultTableGUI
             $row['suggestions'] = implode('<br>', $suggestion_titles);
 
             $row['notification_sent'] = $notification_sent;
+            $row[self::CAN_SEND_SUGGESTIONS] = $suggestions_sendable
+                && !$is_notification_sent
+                && $suggestions !== []
+                && self::hasActiveSuggestions((int) $usr_id, $course_obj_id);
 
             $rows[] = $row;
         }
@@ -610,22 +622,39 @@ class ilParticipationCertificateResultTableGUI
         return $date === false ? null : $date;
     }
 
-    /**
-     * @param int $user_id
-     * @param int $course_obj_id
-     * @return ActiveRecord|string
-     */
-    private function getNotification(int $user_id, int $course_obj_id): ActiveRecord|string
+    public static function isSuggestionNotificationSent(int $user_id, int $course_obj_id): bool
     {
-        $notification = Notification::where(array(
+        /** @var Notification|null $notification */
+        $notification = Notification::where([
             'user_id' => $user_id,
             'course_obj_id' => $course_obj_id
-        ))->first();
+        ])->first();
 
-        if ($notification === null) {
-            return '';
+        return $notification !== null && !empty($notification->getSentAt());
+    }
+
+    /**
+     * Only these suggestions are mailed by the LOS plugin (SendSuggestions::getSQL()).
+     */
+    public static function hasActiveSuggestions(int $user_id, int $course_obj_id): bool
+    {
+        return LearningObjectiveSuggestion::where([
+            'user_id' => $user_id,
+            'course_obj_id' => $course_obj_id,
+            'is_calculation_active' => 1
+        ])->hasSets();
+    }
+
+    /**
+     * LOS course for the ref_id; null if it is no course (e.g. a group).
+     */
+    public static function getSuggestionCourse(int $ref_id): ?LearningObjectiveCourse
+    {
+        if (ilObject::_lookupType($ref_id, true) !== 'crs') {
+            return null;
         }
-        return $notification;
+
+        return new LearningObjectiveCourse(new ilObjCourse($ref_id, true));
     }
 
     /**
@@ -778,6 +807,12 @@ class ilParticipationCertificateResultTableGUI
         $actions['suggestions_regenerate'] = $f->table()->action()->single(
             $this->pl->txt('suggestions_regenerate'),
             $url_builder->withParameter($this->action_parameter_token, 'suggestions_regenerate'),
+            $this->row_id_token
+        );
+
+        $actions[self::ACTION_SUGGESTIONS_SEND] = $f->table()->action()->single(
+            $this->pl->txt('suggestions_send'),
+            $url_builder->withParameter($this->action_parameter_token, self::ACTION_SUGGESTIONS_SEND),
             $this->row_id_token
         );
 

@@ -133,6 +133,13 @@ learning_suggestions_not_generated#:#The learning recommendations haven't been g
 suggestions#:#Suggestions
 notification_sent#:#Notification sent
 learning_suggestions_exist#:#Learning suggestions exist
+suggestions_send#:#Send learning recommendation
+learning_suggestions_sent#:#The learning recommendation has been sent.
+learning_suggestions_not_sent#:#Sending the learning recommendation could not be confirmed. Please check the sender in the learning recommendation configuration, the mail settings and the log. Before sending again, check whether the mail has arrived.
+learning_suggestions_calculation_inactive#:#The calculation of learning recommendations is deactivated for this course. Nothing has been sent.
+learning_suggestions_no_course#:#Learning recommendations can only be sent in a course.
+learning_suggestions_already_sent#:#The learning recommendation has already been sent.
+learning_suggestions_missing#:#There are no learning recommendations for this user. Please use "Generate learning recommendation" first.
 hidden_column#:#Hidden column
 file_deleted#:#File deleted
 untitled#:#Untitled

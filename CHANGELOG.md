@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.6.0]
+### Added
+* Results tab: new row action "Send learning recommendation" sends existing recommendations whose mail has not been sent yet (e.g. no sender was configured when they were generated); it is disabled in rows without recommendations or with a mail already sent
+* Only recommendations with an active calculation are sent (as in the LOS plugin); nothing is sent if the calculation is deactivated for the course
+* After sending, success is checked on the notification; if it cannot be confirmed, an error asks to check the sender, the mail settings and the log before sending again
+
 ## [3.5.0]
 ### Upgrade
 * Before updating, add the keyword `Teilnahmebescheinigung-Sitzungen` to the session groups in their tab "Metadata" (Keywords); otherwise their sessions and IASS are no longer counted
