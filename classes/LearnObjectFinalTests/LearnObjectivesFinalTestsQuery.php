@@ -68,9 +68,10 @@ FROM
      */
     private function getSqlReqPercentage(): string
     {
-        return "SELECT objective_id, course_id as container_id, limit_perc as percentage
+        // One row per objective (grouping by limit_perc duplicated rows after a limit change); display fallback only, counts use each result's own limit.
+        return "SELECT objective_id, course_id as container_id, MAX(limit_perc) as percentage
              from loc_user_results
              where type=".ilLOUserResults::TYPE_QUALIFIED."
-             Group by objective_id,course_id, limit_perc";
+             Group by objective_id,course_id";
     }
 }

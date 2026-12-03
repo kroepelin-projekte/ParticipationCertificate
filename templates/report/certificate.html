@@ -19,7 +19,7 @@
 
  {% set page1_box1_has_rows = (not final_test and text_values.page1_box1_row1|trim)
      or (suggested_courses and text_values.page1_box1_row2|trim)
-     or additional_offer
+     or (additional_offer and not_suggested_courses.visible)
      or (final_test and text_values.page1_box1_row1_alternative|trim) %}
  {% if page1_box1_has_rows %}
  <div class="table_container">
@@ -47,7 +47,7 @@
       <td class="td2">{{learn_sugg_reached_percentage}}</td>
     </tr>
     {% endif %}
-    {% if additional_offer %}
+    {% if additional_offer and not_suggested_courses.visible %}
       <tr>
           <td class="td1">{{not_suggested_courses.label}}</td>
           <td class="td2">{{not_suggested_courses.value}}</td>
@@ -157,7 +157,7 @@
 
 {% set page2_box1_has_rows = (not final_test and text_values.page2_box1_row1|trim)
    or (suggested_courses and text_values.page2_box1_row2|trim)
-   or additional_offer %}
+   or (additional_offer and not_suggested_courses.visible) %}
 {% if page2_box1_has_rows %}
 <div class="table_container">
   {% if text_values.page2_box1_title|trim %}
@@ -182,7 +182,7 @@
     <td class="td2">{{txt.suggested_modules_processed|format(learn_sugg_reached_percentage)}} </td>
   </tr>
   {% endif %}
-  {% if additional_offer %}
+  {% if additional_offer and not_suggested_courses.visible %}
   <tr>
       <td class="td1">{{not_suggested_courses.label}}</td>
       <td class="td2">{{not_suggested_courses.value}}</td>

@@ -66,6 +66,9 @@ class ilLearnObjectFinalTestStates
         $learn_objectives_final_tests_query = new LearnObjectivesFinalTestsQuery();
         $learn_objectives_final_tests_query->createTemporaryTable();
 
+        // A result is judged by the limit stored with it; the fallback only fills the display without result.
+        $req_percentage = 'COALESCE(loc_user_results.limit_perc, final_tests.tst_req_percentage)';
+
         $select = "SELECT
 					learn_objective_crs.master_crs_id,
 					learn_objective_crs.master_crs_title,
@@ -78,14 +81,14 @@ class ilLearnObjectFinalTestStates
 					final_tests.tst_title,
 					final_tests.tst_obj_id,
 					final_tests.tst_ref_id,
-					final_tests.tst_req_percentage,
+					" . $req_percentage . " AS tst_req_percentage,
 					crs_memb.usr_id as usr_id,
 					loc_user_results.result_perc as usr_percentage,
 					
-    				CASE WHEN loc_user_results.result_perc >= final_tests.tst_req_percentage then 1 else 0 end as objectives_all_completed,
+    				CASE WHEN loc_user_results.result_perc >= " . $req_percentage . " then 1 else 0 end as objectives_all_completed,
     				
     				CASE WHEN exists (SELECT   * from ".LearnObjectivesSuggCoursesQuery::DEFAULT_TMP_TABLE_NAME."_1
- where objective_id = learn_objective_crs.master_crs_objective_id AND  user_id = crs_memb.usr_id)  AND loc_user_results.result_perc >= final_tests.tst_req_percentage then 1 else 0 end as objectives_sug_completed,
+ where objective_id = learn_objective_crs.master_crs_objective_id AND  user_id = crs_memb.usr_id)  AND loc_user_results.result_perc >= " . $req_percentage . " then 1 else 0 end as objectives_sug_completed,
  
     				CASE WHEN exists (SELECT   * from ".LearnObjectivesSuggCoursesQuery::DEFAULT_TMP_TABLE_NAME."_2
  where objective_id = learn_objective_crs.master_crs_objective_id AND  user_id = crs_memb.usr_id)  then loc_user_results.result_perc else 0 end as objectives_sug_percentage,

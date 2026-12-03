@@ -360,7 +360,7 @@ class ilParticipationCertificateTwigParser
                     $count_completed_individual_assessments,
                     count($sessions),
                     $attended_sessions[$usr_id] ?? 0,
-                    $not_recommended_objectives[$usr_id] ?? '0/0'
+                    $not_recommended_objectives[$usr_id] ?? ['completed' => 0, 'total' => 0]
                 );
                 $rendered_certificates[] = $this->twig_template->render($arr_render);
             }
@@ -453,7 +453,7 @@ class ilParticipationCertificateTwigParser
      * @param int|null    $count_completed_individual_assessments
      * @param int|null    $count_sessions
      * @param int|null    $count_attended_sessions
-     * @param string|null $not_suggested_courses
+     * @param array{completed: int, total: int} $not_suggested_courses
      * @return array
      * @throws LoaderError
      * @throws SyntaxError
@@ -490,7 +490,7 @@ class ilParticipationCertificateTwigParser
         ?int $count_completed_individual_assessments = null,
         ?int $count_sessions = null,
         ?int $count_attended_sessions = null,
-        ?string $not_suggested_courses = null
+        array $not_suggested_courses = ['completed' => 0, 'total' => 0]
     ): array {
         $date = new ilDate(time(), IL_CAL_UNIX);
         $percentage = 0;
@@ -649,7 +649,8 @@ class ilParticipationCertificateTwigParser
             'final_test_reached_percent' => $final_test_reached_points_percent . '%',
             'not_suggested_courses' => [
                 'label' => $this->pdfTxt('not_suggested_learning_modules'),
-                'value' => $not_suggested_courses
+                'value' => $not_suggested_courses['completed'] . '/' . $not_suggested_courses['total'],
+                'visible' => $not_suggested_courses['total'] > 0
             ]
         ];
 

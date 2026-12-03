@@ -10,10 +10,15 @@ use SRAG\ILIAS\Plugins\LearningObjectiveSuggestions\User\User;
 
 class TrackingTool
 {
+    public const int DEFAULT_REQUIRED_PERCENTAGE = 60;
+
+    /** @var array<int, array<int, int|null>> crs_obj_id => objective_id => limit, per request */
+    private static array $objective_required_percentages = [];
+
     /**
-     * Not suggested learning objectives as "completed/total", course data loaded once for all users.
+     * Not suggested learning objectives, course data loaded once for all users.
      * @param int[] $user_ids
-     * @return array<int, string> usr_id => "completed/total"
+     * @return array<int, array{completed: int, total: int}> usr_id => counts
      */
     public static function getNotRecommendedLearningObjectivesForCertificates(
         array $user_ids,
@@ -33,8 +38,8 @@ class TrackingTool
                     $user_id,
                     $course_obj_id,
                     $final_tests_states[$user_id],
-                    [], // counting uses test_required_percentage of the state, not the course pass level
-                    $weights
+                    $weights,
+                    false
                 );
             }
             $results[$user_id] = self::countNotRecommendedCompleted($learning_objectives);
@@ -42,7 +47,10 @@ class TrackingTool
         return $results;
     }
 
-    private static function countNotRecommendedCompleted(array $learning_objectives): string
+    /**
+     * @return array{completed: int, total: int}
+     */
+    private static function countNotRecommendedCompleted(array $learning_objectives): array
     {
         $completed = 0;
         $total = 0;
@@ -55,14 +63,14 @@ class TrackingTool
             if (!empty($learning_objective['courses'])) {
                 foreach ($learning_objective['courses'] as $learning_objectiveCourse) {
 
-                    if ($learning_objectiveCourse['test_percentage'] !== null && $learning_objectiveCourse['test_percentage'] >= $learning_objectiveCourse['test_required_percentage']) {
+                    if ($learning_objectiveCourse['passed']) {
                         $completed++;
                     }
                     $total++;
                 }
             }
         }
-        return $total > 0 ? $completed . '/' . $total : '0/0';
+        return ['completed' => $completed, 'total' => $total];
     }
 
     /**
@@ -88,8 +96,8 @@ class TrackingTool
             $user_id,
             $course_obj_id,
             $final_tests_states[$user_id],
-            self::getRequiredPercentages($final_tests_states[$user_id], self::getFinalTestPassLevel($course_obj_id)),
-            getFineWeights::getData($course_obj_id)
+            getFineWeights::getData($course_obj_id),
+            true
         );
     }
 
@@ -100,8 +108,8 @@ class TrackingTool
         int $user_id,
         int $course_obj_id,
         array $final_tests_states_user,
-        array $required_percentages,
-        array $weights
+        array $weights,
+        bool $with_required_percentages
     ): array {
         $learning_objectives = self::getLearningObjectives(
             self::sortByScore($user_id, $course_obj_id, $weights),
@@ -110,47 +118,23 @@ class TrackingTool
 
         return self::storeCoursesInLearningObjectives(
             $learning_objectives,
-            self::getTrackingToolData([$user_id => $final_tests_states_user], $user_id),
-            $required_percentages
+            self::getTrackingToolData([$user_id => $final_tests_states_user], $user_id, $with_required_percentages)
         );
     }
 
     /**
-     * @return array<int, int> master_crs_id => required percentage
+     * Current pass limit of the objective's qualifying test as ILIAS determines it, null without qualifying test.
      */
-    private static function getRequiredPercentages(array $final_tests_states_user, ?int $pass_level): array
+    private static function lookupObjectiveRequiredPercentage(int $crs_obj_id, int $objective_id): ?int
     {
-        // keeps the former quirk: without pass level only the first master course gets the default 60
-        $required_percentages = [];
-        foreach ($final_tests_states_user as $value) {
-            $master_crs_id = $value[0]->getLocftestMasterCrsId();
-            if ($pass_level !== null) {
-                $required_percentages[$master_crs_id] = $pass_level;
-            }
-            if (empty($required_percentages)) {
-                $required_percentages[$master_crs_id] = 60;
-            }
+        if (!array_key_exists($objective_id, self::$objective_required_percentages[$crs_obj_id] ?? [])) {
+            $test_ref_id = ilLOTestAssignments::getInstance($crs_obj_id)
+                ->getTestByObjective($objective_id, ilLOSettings::TYPE_TEST_QUALIFIED);
+            self::$objective_required_percentages[$crs_obj_id][$objective_id] = $test_ref_id > 0
+                ? ilLOUtils::lookupObjectiveRequiredPercentage($crs_obj_id, $objective_id, $test_ref_id, 0.0)
+                : null;
         }
-        return $required_percentages;
-    }
-
-    /**
-     * Minimum level of the first passed mark of the course's qualifying test, null if there is none.
-     */
-    private static function getFinalTestPassLevel(int $course_obj_id): ?int
-    {
-        $data_final_test = self::getDataFinalTest($course_obj_id);
-        if (empty($data_final_test['qtest'])) {
-            return null;
-        }
-
-        $tst = new ilObjTest($data_final_test['qtest'], true);
-        foreach ($tst->getMarkSchema()->getMarkSteps() as $mark) {
-            if ($mark->getPassed()) {
-                return (int) $mark->getMinimumLevel();
-            }
-        }
-        return null;
+        return self::$objective_required_percentages[$crs_obj_id][$objective_id];
     }
 
     /**
@@ -158,8 +142,11 @@ class TrackingTool
      * @param int   $user_id
      * @return array
      */
-    private static function getTrackingToolData(array $final_tests_states, int $user_id): array
-    {
+    private static function getTrackingToolData(
+        array $final_tests_states,
+        int $user_id,
+        bool $with_required_percentages
+    ): array {
         $tracking_tool_data = [];
         $processed = [];
 
@@ -176,12 +163,26 @@ class TrackingTool
                         }
                     }
 
+                    $has_result = $value->getLocftestPercentage() !== null;
+                    // Like ILIAS: a result keeps the limit stored with it, otherwise the current limit applies.
+                    $required_percentage = null;
+                    if ($has_result) {
+                        $required_percentage = $value->getLocftestQplsRequiredPercentage();
+                    } elseif ($with_required_percentages) {
+                        $required_percentage = self::lookupObjectiveRequiredPercentage(
+                            (int) $crs_obj_id,
+                            (int) $crs_objectiv_id
+                        ) ?? self::DEFAULT_REQUIRED_PERCENTAGE;
+                    }
+
                     $tracking_tool_data[$value->getLocftestCrsObjId()][] = [
                         'master_crs_id' => $value->getLocftestMasterCrsId(),
                         'title' => $value->getLocftestObjectiveTitle(),
                         'test_percentage' => $value->getLocftestPercentage(),
                         'test_required_percentage' => $value->getLocftestQplsRequiredPercentage(),
-                        'what_is' => 1
+                        'required_percentage' => $required_percentage,
+                        'passed' => $has_result
+                            && $value->getLocftestPercentage() >= $value->getLocftestQplsRequiredPercentage(),
                     ];
                     $processed[$crs_obj_id][$crs_objectiv_id] = $user_id;
                 }
@@ -193,25 +194,20 @@ class TrackingTool
     /**
      * @param array $learning_objectives
      * @param array $tracking_tool_data
-     * @param array $required_percentages
      * @return array
      */
     private static function storeCoursesInLearningObjectives(
         array $learning_objectives,
-        array $tracking_tool_data,
-        array $required_percentages
+        array $tracking_tool_data
     ): array {
         foreach ($learning_objectives as $key => $learning_objective) {
             foreach ($tracking_tool_data as $k => $data) {
 
                 if ($key === $k) {
-                    $completed = 0;
-                    foreach ($data as $course) {
-                        if ($course['test_percentage'] !== null && $course['test_percentage'] >= $course['test_required_percentage']) {
-                            $completed++;
-                        }
-                    }
-                    $learning_objectives[$key]['required_percentage'] = $required_percentages[$learning_objective['obj_id']] ?? null;
+                    $completed = count(array_filter(array_column($data, 'passed')));
+                    // Shared limit of all rows, null if they differ (or were not looked up).
+                    $row_limits = array_unique(array_column($data, 'required_percentage'));
+                    $learning_objectives[$key]['required_percentage'] = count($row_limits) === 1 ? reset($row_limits) : null;
                     $learning_objectives[$key]['courses'] = $data;
                     $learning_objectives[$key]['count_completed_courses'] = $completed;
                 }
@@ -334,29 +330,5 @@ class TrackingTool
         $study_program = $study_program_query->getByUser($user);
 
         return $config->getWeightRough($learning_objective, $study_program);
-    }
-
-    /**
-     * @param int $objId
-     * @return array
-     */
-    public static function getDataFinalTest(int $objId): array
-    {
-        global $DIC;
-
-        $ilDB = $DIC->database();
-
-        $result = $ilDB->queryF(
-            "SELECT * FROM loc_settings
-              WHERE obj_id = %s AND qtest IS NOT NULL",
-            ['integer'],
-            [$objId]
-        );
-
-        $data = [];
-        while ($row = $ilDB->fetchAssoc($result)) {
-            $data = $row;
-        }
-        return $data;
     }
 }
