@@ -68,6 +68,8 @@ class ilLearnObjectFinalTestStates
 
         // A result is judged by the limit stored with it; the fallback only fills the display without result.
         $req_percentage = 'COALESCE(loc_user_results.limit_perc, final_tests.tst_req_percentage)';
+        // A result without points (e.g. a test only started) never counts as passed.
+        $passed = "loc_user_results.result_perc > 0 AND loc_user_results.result_perc >= " . $req_percentage;
 
         $select = "SELECT
 					learn_objective_crs.master_crs_id,
@@ -85,10 +87,10 @@ class ilLearnObjectFinalTestStates
 					crs_memb.usr_id as usr_id,
 					loc_user_results.result_perc as usr_percentage,
 					
-    				CASE WHEN loc_user_results.result_perc >= " . $req_percentage . " then 1 else 0 end as objectives_all_completed,
+    				CASE WHEN " . $passed . " then 1 else 0 end as objectives_all_completed,
     				
     				CASE WHEN exists (SELECT   * from ".LearnObjectivesSuggCoursesQuery::DEFAULT_TMP_TABLE_NAME."_1
- where objective_id = learn_objective_crs.master_crs_objective_id AND  user_id = crs_memb.usr_id)  AND loc_user_results.result_perc >= " . $req_percentage . " then 1 else 0 end as objectives_sug_completed,
+ where objective_id = learn_objective_crs.master_crs_objective_id AND  user_id = crs_memb.usr_id)  AND " . $passed . " then 1 else 0 end as objectives_sug_completed,
  
     				CASE WHEN exists (SELECT   * from ".LearnObjectivesSuggCoursesQuery::DEFAULT_TMP_TABLE_NAME."_2
  where objective_id = learn_objective_crs.master_crs_objective_id AND  user_id = crs_memb.usr_id)  then loc_user_results.result_perc else 0 end as objectives_sug_percentage,

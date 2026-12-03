@@ -179,7 +179,9 @@ class TrackingTool
                         'test_percentage' => $value->getLocftestPercentage(),
                         'test_required_percentage' => $value->getLocftestQplsRequiredPercentage(),
                         'required_percentage' => $required_percentage,
+                        // A result without points (e.g. a test only started) never counts as passed.
                         'passed' => $has_result
+                            && $value->getLocftestPercentage() > 0
                             && $value->getLocftestPercentage() >= $value->getLocftestQplsRequiredPercentage(),
                     ];
                     $processed[$crs_obj_id][$crs_objectiv_id] = $user_id;

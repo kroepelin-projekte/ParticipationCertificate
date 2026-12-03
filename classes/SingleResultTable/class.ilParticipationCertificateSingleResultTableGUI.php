@@ -245,7 +245,8 @@ class ilParticipationCertificateSingleResultTableGUI
                     $required_percent = null;
                 }
 
-                if ($current_percent >= $required_percent) {
+                // A result without points (e.g. a test only started) never counts as passed.
+                if ($current_percent > 0 && $current_percent >= $required_percent) {
                     $css_class = self::SUCCESSFUL_PROGRESS_CSS_CLASS;
                 } elseif ($tries == NULL) {
                     $css_class = self::NON_SUCCESSFUL_PROGRESS_CSS_CLASS;
