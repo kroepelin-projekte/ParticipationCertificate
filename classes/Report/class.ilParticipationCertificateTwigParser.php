@@ -256,6 +256,17 @@ class ilParticipationCertificateTwigParser
         ?string $lastname,
         bool $fill_missing_names
     ): void {
+        $missing_dependencies = ilParticipationCertificatePDFGenerator::getMissingDependenciesMessage();
+        if ($missing_dependencies !== null) {
+            if ($print_is_asynchronous) {
+                // The caller (tracking tool modal) reloads the page, which shows the message.
+                $this->tpl->setOnScreenMessage('failure', $missing_dependencies, true);
+                $this->sendJsonFailure();
+            }
+            // Synchronous entry points check before; never reach mPDF without its autoloader.
+            throw new RuntimeException('ParticipationCertificate: Composer dependencies are missing');
+        }
+
         $this->tpl->setOnScreenMessage('success', $this->getPrintDoneMessage(), true);
 
         $usr_ids_to_print = $this->usr_id;
@@ -696,5 +707,19 @@ class ilParticipationCertificateTwigParser
             },
             $text
         ) ?? $text;
+    }
+
+    private function sendJsonFailure(): never
+    {
+        global $DIC;
+
+        $http = $DIC->http();
+        $http->saveResponse(
+            $http->response()
+                 ->withHeader('Content-Type', 'application/json')
+                 ->withBody(\ILIAS\Filesystem\Stream\Streams::ofString(json_encode(['success' => false])))
+        );
+        $http->sendResponse();
+        $http->close();
     }
 }

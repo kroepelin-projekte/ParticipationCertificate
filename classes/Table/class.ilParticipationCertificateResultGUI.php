@@ -662,6 +662,7 @@ class ilParticipationCertificateResultGUI implements ilCtrlSecurityInterface
         global $DIC;
 
         if ($this->cert_access->hasCurrentUserPrintAccess()) {
+            $this->redirectIfPdfDependenciesMissing();
             $ementor = false;
             $usr_id = [];
 
@@ -735,6 +736,7 @@ class ilParticipationCertificateResultGUI implements ilCtrlSecurityInterface
         global $DIC;
 
         if ($this->cert_access->hasCurrentUserPrintAccess()) {
+            $this->redirectIfPdfDependenciesMissing();
             $config_entries = ilParticipationCertificateHelper::fetchUrlParameter('config_entry', 'string[]');
 
             if (empty($config_entries)) {
@@ -800,6 +802,7 @@ class ilParticipationCertificateResultGUI implements ilCtrlSecurityInterface
         global $DIC;
 
         if ($this->cert_access->hasCurrentUserPrintAccess()) {
+            $this->redirectIfPdfDependenciesMissing();
             $config_entries = ilParticipationCertificateHelper::fetchUrlParameter('config_entry', 'string[]');
 
             if (empty($config_entries)) {
@@ -1082,6 +1085,14 @@ class ilParticipationCertificateResultGUI implements ilCtrlSecurityInterface
         }
 
         $this->ctrl->redirectByClass(ilDashboardGUI::class);
+    }
+
+    private function redirectIfPdfDependenciesMissing(): void
+    {
+        $message = ilParticipationCertificatePDFGenerator::getMissingDependenciesMessage();
+        if ($message !== null) {
+            $this->redirectWithError(self::CMD_CONTENT, $message);
+        }
     }
 
     private function redirectWithError(string $cmd, string $msg): never

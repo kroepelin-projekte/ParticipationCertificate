@@ -43,7 +43,6 @@ if ($ilDB->tableExists("participationcert" . '_seq')) {
 ?>
 <#10>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateConfig::updateDB();
 ?>
 <#11>
@@ -52,7 +51,6 @@ ilParticipationCertificateConfig::updateDB();
 ?>
 <#12>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateConfig::updateDB();
 
 $part_cert_configs = new ilParticipationCertificateConfigs();
@@ -64,7 +62,6 @@ foreach ($part_cert_configs->returnCertTextDefaultValues() as $key => $value) {
 ?>
 <#13>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'page2_box1_row2', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_TEMPLATE, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_CERT_TEXT, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
     $config = new ilParticipationCertificateConfig();
@@ -82,7 +79,6 @@ if (!is_object($config)) {
 ?>
 <#15>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'footer_config', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_TEMPLATE, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_CERT_TEXT, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
     $part_conf = new ilParticipationCertificateConfig();
@@ -101,7 +97,6 @@ if (!is_object($config)) {
 <#17>
 <?php
 /*
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $config = ilParticipationCertificateConfig::where(['config_key' =>  'percent_value',
 	'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_TEMPLATE,
 	'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_OTHER,
@@ -119,7 +114,6 @@ $part_conf->store();
 ?>
 <#18>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateConfig::updateDB();
 
 $config = ilParticipationCertificateConfig::where([
@@ -139,7 +133,6 @@ if (!is_object($config)) {
 ?>
 <#19>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'page1_issuer_signature', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_TEMPLATE, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_CERT_TEXT, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
     $part_conf = new ilParticipationCertificateConfig();
@@ -153,7 +146,6 @@ if (!is_object($config)) {
 ?>
 <#20>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'page1_disclaimer', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_TEMPLATE, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_CERT_TEXT, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
     $part_conf = new ilParticipationCertificateConfig();
@@ -171,7 +163,6 @@ if (!is_object($config)) {
 ?>
 <#22>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $configs = ilParticipationCertificateConfig::where(array('config_key' => 'page1_disclaimer', 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_OTHER))->get();
 
 foreach ($configs as $config) {
@@ -181,7 +172,6 @@ foreach ($configs as $config) {
 ?>
 <#23>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'udf_firstname', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_TEMPLATE, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_OTHER, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
@@ -229,7 +219,6 @@ if (!is_object($config)) {
 ?>
 <#24>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 global $DIC;
 $ilDB = $DIC->database();
@@ -253,7 +242,6 @@ while ($row = $this->db->fetchAssoc($result)) {
 ?>
 <#25>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateConfig::updateDB();
 
 //Set Config ID of Default Config to 1.
@@ -267,12 +255,10 @@ foreach (ilParticipationCertificateConfig::where(array(
 ?>
 <#26>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateGlobalConfigSet::updateDB();
 ?>
 <#27>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 $global_config = new ilParticipationCertificateGlobalConfigSet();
 $global_config->setId(1);
 $global_config->setOrderBy(1);
@@ -281,7 +267,6 @@ $global_config->store();
 ?>
 <#28>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateGlobalConfigSet::updateDB();
 $part_cert_global = ilParticipationCertificateGlobalConfigSet::where(["order_by" => 1])->first();
 $part_cert_global->setActive(1);
@@ -289,12 +274,10 @@ $part_cert_global->store();
 ?>
 <#29>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 ilParticipationCertificateObjectConfigSet::updateDB();
 ?>
 <#30>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 
 //set global plugin configurations
@@ -364,7 +347,6 @@ $config->store();
 ?>
 <#31>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $part_cert_global_config_sets = new ilParticipationCertificateGlobalConfigSets();
 $part_cert_default_config_set = $part_cert_global_config_sets->getDefaultConfig();
@@ -389,7 +371,6 @@ foreach ($part_cert_configs->returnCertTextDefaultValues() as $key => $value) {
 ?>
 <#32>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $config = ilParticipationCertificateConfig::where(["config_key" => 'logo'])->first();
 $config->delete();
@@ -417,7 +398,6 @@ foreach ($part_cert_configs->returnCertTextDefaultValues() as $key => $value) {
 <#33>
 <?php
 /*
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 global $DIC;
 
 //FIX cert_config
@@ -482,7 +462,6 @@ $config->store();
 
 //TEMPLATE
 //Config Template
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $part_cert_global_config_sets = new ilParticipationCertificateGlobalConfigSets();
 $part_cert_default_config_set = $part_cert_global_config_sets->getDefaultConfig();
@@ -636,7 +615,6 @@ if (count($configs_type_cert_text) > 0) {
 ?>
 <#37>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'unsugg_color', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_GLOBAL, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_OTHER, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
@@ -652,7 +630,6 @@ if (!is_object($config)) {
 ?>
 <#38>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $config = ilParticipationCertificateConfig::where(array('config_key' => 'true_name_helper', 'config_type' => ilParticipationCertificateConfig::CONFIG_SET_TYPE_GLOBAL, 'config_value_type' => ilParticipationCertificateConfig::CONFIG_VALUE_TYPE_OTHER, "group_ref_id" => 0))->first();
 if (!is_object($config)) {
@@ -669,7 +646,6 @@ if (!is_object($config)) {
 
 <#39>
 <?php
-require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
 
 $config = ilParticipationCertificateConfig::where(["config_key" => 'udf_gender'])->first();
 if (!is_object($config)) {

@@ -114,6 +114,8 @@ mod_section#:#Resultate für %s bearbeiten
 print_done#:#Die Teilnahmebescheinigung wurde in einem neuen Tab/Fenster erstellt
 print_count#:#Enthalten: %d von %d Teilnehmenden.
 print_count_skipped#:#Enthalten: %d von %d Teilnehmenden, %d ohne Vor-/Nachname übersprungen.
+print_failed_dependencies#:#Die Teilnahmebescheinigung konnte nicht erstellt werden. Bitte wenden Sie sich an die Administration.
+print_failed_dependencies_admin#:#Hinweis für die Administration: Die Bibliotheken des Plugins fehlen. Bitte im Plugin-Ordner „composer install --no-dev“ ausführen.
 failure_timeframe_save#:#Das Startdatum darf nicht nach dem Enddatum liegen
 failure_save_config#:#Beim Speichern der Konfiguration oder Hochladen der Datei ist ein Fehler aufgetreten.
 individual_assessments#:#Videokonferenzen

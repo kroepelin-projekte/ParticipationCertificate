@@ -317,6 +317,11 @@ class ilParticipationCertificateResultModificationGUI
     {
         global $DIC;
 
+        $message = ilParticipationCertificatePDFGenerator::getMissingDependenciesMessage();
+        if ($message !== null) {
+            $this->redirectWithError(self::CMD_DISPLAY, $message);
+        }
+
         $form = $this->initForm();
 
         $form  = $form ->withRequest($DIC->http()->request());

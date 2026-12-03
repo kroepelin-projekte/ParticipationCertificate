@@ -16,6 +16,8 @@ class ilParticipationCertificatePDFGenerator
 {
     public const string CMD_PDF = 'generatePDF';
 
+    private const string AUTOLOAD_FILE = __DIR__ . '/../../vendor/autoload.php';
+
     protected ilTemplate|ilGlobalTemplateInterface $tpl;
 
     protected ilCtrlInterface $ctrl;
@@ -39,6 +41,31 @@ class ilParticipationCertificatePDFGenerator
     }
 
     /**
+     * Null if the Composer dependencies (mPDF) are installed, otherwise the message for the current user; logs the cause.
+     */
+    public static function getMissingDependenciesMessage(): ?string
+    {
+        global $DIC;
+
+        if (is_file(self::AUTOLOAD_FILE)) {
+            return null;
+        }
+
+        $plugin_dir = realpath(__DIR__ . '/../..');
+        $DIC->logger()->root()->error(
+            'ParticipationCertificate: PDF not generated, ' . self::AUTOLOAD_FILE . ' is missing. '
+            . 'Run "composer install --no-dev" in ' . $plugin_dir
+        );
+
+        $pl = ilParticipationCertificatePlugin::getInstance();
+        $message = $pl->txt('print_failed_dependencies');
+        if ($DIC->rbac()->system()->checkAccess('visible,read', SYSTEM_FOLDER_ID)) {
+            $message .= ' ' . $pl->txt('print_failed_dependencies_admin');
+        }
+        return $message;
+    }
+
+    /**
      * This class is no request target: generatePDF() needs the rendered
      * certificates and is only called directly. Commands from the request are ignored.
      */
@@ -58,7 +85,7 @@ class ilParticipationCertificatePDFGenerator
         bool $print_is_asynchronous = false
     ): void {
 
-        require_once __DIR__ . '/../../vendor/autoload.php';
+        require_once self::AUTOLOAD_FILE;
 
         $mpdf = new Mpdf([
             'tempDir' => '/tmp/mpdf',

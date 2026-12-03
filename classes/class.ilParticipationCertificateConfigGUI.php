@@ -440,7 +440,6 @@ class ilParticipationCertificateConfigGUI extends ilPluginConfigGUI implements i
         }
 
         //Config Template
-        require_once "Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/ParticipationCertificate/vendor/autoload.php";
         $part_cert_default_config_set = new ilParticipationCertificateGlobalConfigSet();
         $part_cert_default_config_set->setOrderBy(1);
         $part_cert_default_config_set->store();

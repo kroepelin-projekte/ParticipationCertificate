@@ -4,7 +4,9 @@
 ### Changed
 * `vendor/` is no longer part of the repository; the dependencies (mPDF incl. FPDI, Twig, psr/log) are installed with Composer from `composer.lock`
 ### Upgrade
-* Run `composer install --no-dev` in the plugin directory before updating the plugin; without this step the PDF print and the configuration abort with an error
+* Run `composer install --no-dev` in the plugin directory before updating the plugin; without this step no certificate can be printed (error message, cause in the ILIAS log)
+### Fixed
+* If the Composer dependencies are missing, printing a certificate shows an error message (with a hint for administrators) and writes the cause to the ILIAS log instead of a fatal error; resetting the configuration no longer needs them
 
 ## [3.6.1]
 ### Fixed
