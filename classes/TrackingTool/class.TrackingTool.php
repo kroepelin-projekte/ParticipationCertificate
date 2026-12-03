@@ -164,11 +164,9 @@ class TrackingTool
                     }
 
                     $has_result = $value->getLocftestPercentage() !== null;
-                    // Like ILIAS: a result keeps the limit stored with it, otherwise the current limit applies.
+                    // Display follows the current setting, passing follows the limit stored with the result.
                     $required_percentage = null;
-                    if ($has_result) {
-                        $required_percentage = $value->getLocftestQplsRequiredPercentage();
-                    } elseif ($with_required_percentages) {
+                    if ($with_required_percentages) {
                         $required_percentage = self::lookupObjectiveRequiredPercentage(
                             (int) $crs_obj_id,
                             (int) $crs_objectiv_id

@@ -4,7 +4,7 @@
 ### Fixed
 * Certificate: the row for not suggested learning modules is no longer printed if their total is 0 (self print and bulk print)
 * Learning objective results: after the pass limit of a qualifying test has changed, objectives are no longer listed twice; each result is judged by the limit stored with it, results tab and certificate counts are corrected accordingly
-* Tracking tool data: each row carries its pass limit (the limit stored with the result, without result the current limit of the objective's qualifying test via `ilLOUtils::lookupObjectiveRequiredPercentage()`) and its passed status
+* Tracking tool data: each row carries the current pass limit of its objective's qualifying test for display (`ilLOUtils::lookupObjectiveRequiredPercentage()`) and its passed status, judged by the limit stored with the result
 
 ## [3.6.0]
 ### Upgrade
