@@ -1,10 +1,15 @@
 # Changelog
 
 ## [3.6.0]
+### Upgrade
+* After the update, rebuild the artifacts (`php cli/setup.php build`); otherwise the CSRF token of the results tab actions is not checked
 ### Added
 * Results tab: new row action "Send learning recommendation" sends existing recommendations whose mail has not been sent yet (e.g. no sender was configured when they were generated); it is disabled in rows without recommendations or with a mail already sent
 * Only recommendations with an active calculation are sent (as in the LOS plugin); nothing is sent if the calculation is deactivated for the course
 * After sending, success is checked on the notification; if it cannot be confirmed, an error asks to check the sender, the mail settings and the log before sending again
+* Parallel requests for the same user and course (double click, two tabs) send only once; the second one gets the message that sending is already in progress
+### Security
+* Results tab: all row and bulk actions (incl. "Generate learning recommendation" and "Send learning recommendation") require the ilCtrl CSRF token; requests without a valid token show the results table with a message that the link has expired
 
 ## [3.5.0]
 ### Upgrade

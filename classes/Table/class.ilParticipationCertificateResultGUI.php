@@ -12,7 +12,7 @@ use SRAG\ILIAS\Plugins\LearningObjectiveSuggestions\User\User;
  * @ilCtrl_isCalledBy ilParticipationCertificateResultGUI: ilUIPluginRouterGUI
  * @ilCtrl_Calls      ilParticipationCertificateResultGUI: ilParticipationCertificateSingleResultGUI, ilParticipationCertificateGUI, ilParticipationCertificateResultModificationGUI
  */
-class ilParticipationCertificateResultGUI
+class ilParticipationCertificateResultGUI implements ilCtrlSecurityInterface
 {
     public const string CMD_CONTENT = 'content';
 
@@ -141,11 +141,47 @@ class ilParticipationCertificateResultGUI
                         if (!in_array($cmd, self::COMMANDS, true)) {
                             $cmd = self::CMD_CONTENT;
                         }
+                        if (in_array($cmd, $this->getUnsafeGetCommands(), true) && !$this->isTokenCheckedForThisClass()) {
+                            $cmd = self::CMD_CONTENT;
+                        }
+                        // only table action links carry config_action, so here the token check failed
+                        if ($cmd !== self::CMD_ACTION
+                            && !empty(ilParticipationCertificateHelper::fetchUrlParameter('config_action', 'string'))) {
+                            $this->tpl->setOnScreenMessage('failure', $this->pl->txt('action_token_invalid'));
+                        }
                         $this->{$cmd}();
                         break;
                 }
                 break;
         }
+    }
+
+    /**
+     * All table actions share cmd 'action', so read-only ones (print, overview) need the token too;
+     * ilCtrl adds it to every link it builds for this command.
+     *
+     * @return string[]
+     */
+    public function getUnsafeGetCommands(): array
+    {
+        return [self::CMD_ACTION];
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getSafePostCommands(): array
+    {
+        return [];
+    }
+
+    /**
+     * Without cmdClass ilCtrl does not check the token for this class, so our unsafe
+     * commands only run if the request explicitly targets it.
+     */
+    private function isTokenCheckedForThisClass(): bool
+    {
+        return $this->ctrl->getCmdClass() === strtolower(self::class);
     }
 
     /**
@@ -877,19 +913,52 @@ class ilParticipationCertificateResultGUI
         if (!ilParticipationCertificateResultTableGUI::hasActiveSuggestions($user_id, $obj_id)) {
             $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_missing'));
         }
-        if (ilParticipationCertificateResultTableGUI::isSuggestionNotificationSent($user_id, $obj_id)) {
-            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_already_sent'));
+
+        $lock_name = 'dhbwpc_send_sugg_' . $obj_id . '_' . $user_id;
+        if (!$this->acquireLock($lock_name)) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_send_running'));
+        }
+        try {
+            // checked under the lock, so a parallel request cannot send a second time
+            if (ilParticipationCertificateResultTableGUI::isSuggestionNotificationSent($user_id, $obj_id)) {
+                $error = 'learning_suggestions_already_sent';
+            } else {
+                ilLearningObjectiveSuggestionsPlugin::getInstance()->sendSuggestions($course, new User(new ilObjUser($user_id)));
+                // sendSuggestions() reports nothing and gives up silently, so only sent_at tells whether the mail went out
+                $error = ilParticipationCertificateResultTableGUI::isSuggestionNotificationSent($user_id, $obj_id)
+                    ? null
+                    : 'learning_suggestions_not_sent';
+            }
+        } finally {
+            $this->releaseLock($lock_name);
         }
 
-        ilLearningObjectiveSuggestionsPlugin::getInstance()->sendSuggestions($course, new User(new ilObjUser($user_id)));
-
-        // sendSuggestions() reports nothing and gives up silently, so only sent_at tells whether the mail went out
-        if (!ilParticipationCertificateResultTableGUI::isSuggestionNotificationSent($user_id, $obj_id)) {
-            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt('learning_suggestions_not_sent'));
+        if ($error !== null) {
+            $this->redirectWithError(self::CMD_CONTENT, $this->pl->txt($error));
         }
-
         $this->tpl->setOnScreenMessage('success', $this->pl->txt('learning_suggestions_sent'), true);
         $this->ctrl->redirect($this, self::CMD_CONTENT);
+    }
+
+    /**
+     * Named DB lock (MariaDB/MySQL, held per connection); LOCK TABLES would block the tables the mail needs.
+     */
+    private function acquireLock(string $name): bool
+    {
+        global $DIC;
+
+        $db = $DIC->database();
+        $row = $db->fetchAssoc($db->query('SELECT GET_LOCK(' . $db->quote($name, 'text') . ', 0) AS acquired'));
+
+        return (int) ($row['acquired'] ?? 0) === 1;
+    }
+
+    private function releaseLock(string $name): void
+    {
+        global $DIC;
+
+        $db = $DIC->database();
+        $db->query('SELECT RELEASE_LOCK(' . $db->quote($name, 'text') . ')');
     }
 
     /**
