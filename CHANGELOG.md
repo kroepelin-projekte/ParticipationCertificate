@@ -6,7 +6,10 @@
 ### Upgrade
 * Run `composer install --no-dev` in the plugin directory before updating the plugin; without this step no certificate can be printed (error message, cause in the ILIAS log)
 ### Fixed
-* If the Composer dependencies are missing, printing a certificate shows an error message (with a hint for administrators) and writes the cause to the ILIAS log instead of a fatal error; resetting the configuration no longer needs them
+* If the Composer dependencies are missing, printing a certificate shows an error message (with a hint for administrators) and writes the cause to the ILIAS log instead of a fatal error; resetting the configuration no longer needs them; an incomplete installation without mPDF is treated the same way
+* Results tab, single and multiple result view: the limit mark of each objective shows its current pass limit like the tracking tool (60 % without qualifying test); the colour still follows the limit stored with the result
+### Added
+* `TrackingTool::getRequiredPercentageRange()`: lowest and highest current pass limit of the objectives of a course, used by the tracking tool for its intro text
 
 ## [3.6.1]
 ### Fixed

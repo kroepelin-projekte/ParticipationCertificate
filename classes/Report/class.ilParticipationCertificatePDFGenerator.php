@@ -18,6 +18,8 @@ class ilParticipationCertificatePDFGenerator
 
     private const string AUTOLOAD_FILE = __DIR__ . '/../../vendor/autoload.php';
 
+    private const string MPDF_FILE = __DIR__ . '/../../vendor/mpdf/mpdf/src/Mpdf.php';
+
     protected ilTemplate|ilGlobalTemplateInterface $tpl;
 
     protected ilCtrlInterface $ctrl;
@@ -47,7 +49,8 @@ class ilParticipationCertificatePDFGenerator
     {
         global $DIC;
 
-        if (is_file(self::AUTOLOAD_FILE)) {
+        // mPDF too, so an aborted composer install also ends here instead of in a fatal error.
+        if (is_file(self::AUTOLOAD_FILE) && is_file(self::MPDF_FILE)) {
             return null;
         }
 

@@ -180,7 +180,7 @@ class ilParticipationCertificateSingleResultTableGUI
 
                         if (is_array($value)) {
                             $exploded_value = explode('%', $value[0]  ?? '');
-                            $value = $this->buildProgressBar($exploded_value, $value[1], $value[2]);
+                            $value = $this->buildProgressBar($exploded_value, $value[1], $value[2], $value[3] ?? $value[1]);
                         } else {
                             // objective titles are editable by course admins
                             $value = htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -222,11 +222,12 @@ class ilParticipationCertificateSingleResultTableGUI
 
             /**
              * @param          $points
-             * @param int|null $required_percent
+             * @param int|null $required_percent limit stored with the result, decides the colour
              * @param int|null $tries
+             * @param int|null $display_percent  current limit of the objective, shown as mark
              * @return string
              */
-            private function buildProgressBar($points, ?int $required_percent, ?int $tries): string
+            private function buildProgressBar($points, ?int $required_percent, ?int $tries, ?int $display_percent): string
             {
                 $points = $points[0];
                 $tooltip_id = 'prg_';
@@ -258,13 +259,14 @@ class ilParticipationCertificateSingleResultTableGUI
                     }
                 }
 
-                if (is_float($required_percent)) {
-                    $required_percent = (int) round($required_percent);
+                //required to dodge bug in ilContainerObjectiveGUI::renderProgressBar
+                if ($display_percent == 0) {
+                    $display_percent = null;
                 }
 
                 return \ilContainerObjectiveGUI::renderProgressBar(
                     $current_percent,
-                    $required_percent,
+                    $display_percent,
                     $css_class,
                     '',
                     NULL,
@@ -337,6 +339,11 @@ class ilParticipationCertificateSingleResultTableGUI
                         $rec_array[$row_key[$locfTestCrsObjId]][$locfTestCrsObjId][0] = $value->getLocftestPercentage();
                         $rec_array[$row_key[$locfTestCrsObjId]][$locfTestCrsObjId][1] = $value->getLocftestQplsRequiredPercentage();
                         $rec_array[$row_key[$locfTestCrsObjId]][$locfTestCrsObjId][2] = 1;
+                        // Mark shows the current limit like the tracking tool; the colour keeps the stored one.
+                        $rec_array[$row_key[$locfTestCrsObjId]][$locfTestCrsObjId][3] = TrackingTool::getObjectiveRequiredPercentage(
+                            (int) $locfTestCrsObjId,
+                            (int) $crs_objective_id
+                        );
 
                         $row_key[$locfTestCrsObjId] += 1;
 

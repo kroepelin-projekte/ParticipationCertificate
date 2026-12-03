@@ -15,6 +15,43 @@ class TrackingTool
     /** @var array<int, array<int, int|null>> crs_obj_id => objective_id => limit, per request */
     private static array $objective_required_percentages = [];
 
+    /** @var array<int, array{0: int, 1: int}|null> course_ref_id => [min, max], per request */
+    private static array $required_percentage_ranges = [];
+
+    /**
+     * Lowest and highest current pass limit of all objectives in the learning objective courses
+     * of the course, independent of any user; inactive objectives and courses in the trash count
+     * as in the rows. Objectives without qualifying test or limit are skipped; null if none is left.
+     * @return array{0: int, 1: int}|null
+     */
+    public static function getRequiredPercentageRange(int $course_ref_id): ?array
+    {
+        global $DIC;
+
+        if (array_key_exists($course_ref_id, self::$required_percentage_ranges)) {
+            return self::$required_percentage_ranges[$course_ref_id];
+        }
+
+        $db = $DIC->database();
+        $result = $db->query((new LearnObjectivesCoursesQuery())->getSQL(ilObject::_lookupObjectId($course_ref_id)));
+        $crs_obj_ids = [];
+        while ($row = $db->fetchAssoc($result)) {
+            $crs_obj_ids[(int) $row['learn_objective_crs_obj_id']] = true;
+        }
+
+        $limits = [];
+        foreach (array_keys($crs_obj_ids) as $crs_obj_id) {
+            foreach (ilCourseObjective::_getObjectiveIds($crs_obj_id) as $objective_id) {
+                $limit = self::lookupObjectiveRequiredPercentage($crs_obj_id, (int) $objective_id);
+                if ($limit !== null && $limit > 0) {
+                    $limits[] = $limit;
+                }
+            }
+        }
+
+        return self::$required_percentage_ranges[$course_ref_id] = $limits === [] ? null : [min($limits), max($limits)];
+    }
+
     /**
      * Not suggested learning objectives, course data loaded once for all users.
      * @param int[] $user_ids
@@ -120,6 +157,14 @@ class TrackingTool
             $learning_objectives,
             self::getTrackingToolData([$user_id => $final_tests_states_user], $user_id, $with_required_percentages)
         );
+    }
+
+    /**
+     * Current pass limit for display, 60 without qualifying test.
+     */
+    public static function getObjectiveRequiredPercentage(int $crs_obj_id, int $objective_id): int
+    {
+        return self::lookupObjectiveRequiredPercentage($crs_obj_id, $objective_id) ?? self::DEFAULT_REQUIRED_PERCENTAGE;
     }
 
     /**
